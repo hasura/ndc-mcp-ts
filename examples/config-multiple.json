@@ -1,0 +1,30 @@
+{
+  "servers": {
+    "filesystem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/user/documents"],
+      "env": {
+        "DEBUG": "true"
+      }
+    },
+    "remote_api": {
+      "type": "http",
+      "url": "https://api.example.com/mcp",
+      "headers": {
+        "Authorization": {
+          "fromEnv": "API_TOKEN"
+        },
+        "X-Custom-Header": "custom-value"
+      },
+      "timeoutSeconds": 60
+    },
+    "sequential_thinking": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
+      "env": {}
+    }
+  }
+}
+

@@ -1,0 +1,49 @@
+{
+  "name": "ndc-mcp-ts",
+  "version": "0.1.0",
+  "description": "NDC connector for MCP (Model Context Protocol) - TypeScript implementation",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js serve --configuration configuration",
+    "dev": "tsx src/index.ts serve --configuration configuration",
+    "format": "prettier --write 'src/**/*.ts'",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "bin": {
+    "mcp-connector": "./dist/index.js"
+  },
+  "keywords": [
+    "hasura",
+    "ndc",
+    "mcp",
+    "model-context-protocol",
+    "connector"
+  ],
+  "author": "Hasura",
+  "license": "MIT",
+  "dependencies": {
+    "@hasura/ndc-sdk-typescript": "^7.1.0",
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "commander": "^14.0.0",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@tsconfig/node20": "^20.1.4",
+    "@types/jest": "^29.5.14",
+    "@types/node": "^20.17.10",
+    "jest": "^29.7.0",
+    "prettier": "^3.4.2",
+    "ts-jest": "^29.2.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.8.3"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
+

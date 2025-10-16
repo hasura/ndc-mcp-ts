@@ -1,0 +1,15 @@
+{
+  "servers": {
+    "remote_mcp_server": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": {
+        "Authorization": {
+          "fromEnv": "MCP_AUTH_TOKEN"
+        }
+      },
+      "timeoutSeconds": 30
+    }
+  }
+}
+
