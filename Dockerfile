@@ -57,5 +57,5 @@ ENV HASURA_CONFIGURATION_DIRECTORY=/etc/connector
 EXPOSE 8080
 
 # Set default command
-CMD ["mcp-connector", "serve", "--configuration", "/etc/connector/configuration.json"]
+CMD ["mcp-connector", "serve", "--configuration", "/etc/connector"]
 
