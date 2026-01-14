@@ -265,7 +265,7 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
 
       return [
         {
-          rows: [row],
+          rows: [{__value : row}],
         },
       ];
     }
@@ -302,7 +302,7 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
 
       return [
         {
-          rows: [row],
+          rows: [{__value : row}],
         },
       ];
     }
