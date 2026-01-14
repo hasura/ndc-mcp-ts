@@ -53,6 +53,10 @@ USER node
 # Set environment variable for configuration directory
 ENV HASURA_CONFIGURATION_DIRECTORY=/etc/connector
 
+# Note: .env file should be mounted at runtime or environment variables should be passed
+# Example: docker run -v $(pwd)/.env:/app/.env ...
+# Or: docker run --env-file .env ...
+
 # Expose the default port
 EXPOSE 8080
 
