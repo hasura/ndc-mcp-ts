@@ -6,7 +6,7 @@
         "fromEnv": "REMOTE_SERVER_URL"
       },
       "headers": {},
-      "timeoutSeconds": 30,
+      "timeoutSeconds": 300,
       "oauth": {
         "tokenUrl": {
           "fromEnv": "REMOTE_OAUTH_TOKEN_URL"
@@ -32,7 +32,7 @@
           "fromEnv": "REMOTE2_API_KEY"
         }
       },
-      "timeoutSeconds": 30,
+      "timeoutSeconds": 300,
       "oauth": {
         "tokenUrl": {
           "fromEnv": "REMOTE2_OAUTH_TOKEN_URL"
