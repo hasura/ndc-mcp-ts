@@ -1,0 +1,20 @@
+{
+  "servers": {
+    "filesystem": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/directory"],
+      "env": {}
+    },
+    "remote": {
+      "type": "sse",
+      "url": "https://example.com/sse",
+      "headers": {
+        "Authorization": "Bearer YOUR_TOKEN_HERE"
+      },
+      "timeoutSeconds": 30
+    }
+  },
+  "defaultReadOnlyToolCalls": false
+}
+

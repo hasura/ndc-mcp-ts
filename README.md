@@ -42,9 +42,16 @@ A Native Data Connector (NDC) that bridges Hasura DDN with Model Context Protoco
          },
          "timeout_seconds": 30
        }
-     }
+     },
+     "defaultReadOnlyToolCalls": false
    }
    ```
+
+   **Configuration Options:**
+   - `servers`: Map of MCP server configurations (required)
+   - `defaultReadOnlyToolCalls`: If `true`, all MCP tools are exposed as read-only functions (queries). If `false` (default), tools are classified based on naming conventions:
+     - Tools starting with `get`, `list`, `find`, `search`, or `query` → Functions (read-only)
+     - Other tools → Procedures (mutations)
 
 3. **Start the connector**:
 

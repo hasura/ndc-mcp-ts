@@ -10,12 +10,17 @@ import type {
 } from '@hasura/ndc-sdk-typescript';
 import type { Resource, Tool } from '@modelcontextprotocol/sdk/types.js';
 import type { ConnectorState } from './state.js';
-import type { McpServerName } from './config.js';
+import type { McpServerName, ConnectorConfig } from './config.js';
 
 /**
- * Check if a tool is read-only based on annotations or naming conventions
+ * Check if a tool is read-only based on configuration, annotations, or naming conventions
  */
-function isReadOnlyTool(tool: Tool): boolean {
+function isReadOnlyTool(tool: Tool, config: ConnectorConfig): boolean {
+  // If defaultReadOnlyToolCalls is enabled, all tools are read-only
+  if (config.defaultReadOnlyToolCalls) {
+    return true;
+  }
+
   const name = tool.name.toLowerCase();
 
   // Check naming conventions
@@ -23,7 +28,8 @@ function isReadOnlyTool(tool: Tool): boolean {
     name.startsWith('get') ||
     name.startsWith('list') ||
     name.startsWith('find') ||
-    name.startsWith('search');
+    name.startsWith('search') ||
+    name.startsWith('query');
 
   // Check annotations if available
   const isReadOnlyByAnnotation = tool.annotations?.readOnlyHint === true;
@@ -136,13 +142,14 @@ function mapResourcesToCollections(
  */
 function mapToolsToFunctions(
   serverName: McpServerName,
-  tools: Map<string, Tool>
+  tools: Map<string, Tool>,
+  config: ConnectorConfig
 ): FunctionInfo[] {
   const functions: FunctionInfo[] = [];
 
   for (const [toolName, tool] of tools) {
     // Only include read-only tools as functions
-    if (isReadOnlyTool(tool)) {
+    if (isReadOnlyTool(tool, config)) {
       const functionName = `${serverName}__${toolName}`;
       const args = toolArgumentsSchema(tool.inputSchema);
 
@@ -163,13 +170,14 @@ function mapToolsToFunctions(
  */
 function mapToolsToProcedures(
   serverName: McpServerName,
-  tools: Map<string, Tool>
+  tools: Map<string, Tool>,
+  config: ConnectorConfig
 ): ProcedureInfo[] {
   const procedures: ProcedureInfo[] = [];
 
   for (const [toolName, tool] of tools) {
     // Only include mutable tools as procedures
-    if (!isReadOnlyTool(tool)) {
+    if (!isReadOnlyTool(tool, config)) {
       const procedureName = `${serverName}__${toolName}`;
       const args = toolArgumentsSchema(tool.inputSchema);
 
@@ -259,7 +267,10 @@ function createScalarTypes(): Record<string, ScalarType> {
 /**
  * Generate the NDC schema from the connector state
  */
-export function generateSchemaFromState(state: ConnectorState): SchemaResponse {
+export function generateSchemaFromState(
+  state: ConnectorState,
+  config: ConnectorConfig
+): SchemaResponse {
   const collections: CollectionInfo[] = [];
   const functions: FunctionInfo[] = [];
   const procedures: ProcedureInfo[] = [];
@@ -270,8 +281,8 @@ export function generateSchemaFromState(state: ConnectorState): SchemaResponse {
     collections.push(...mapResourcesToCollections(serverName, mcpClient.resources));
 
     // Map tools to functions and procedures
-    functions.push(...mapToolsToFunctions(serverName, mcpClient.tools));
-    procedures.push(...mapToolsToProcedures(serverName, mcpClient.tools));
+    functions.push(...mapToolsToFunctions(serverName, mcpClient.tools, config));
+    procedures.push(...mapToolsToProcedures(serverName, mcpClient.tools, config));
   }
 
   return {

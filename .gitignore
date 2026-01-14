@@ -38,3 +38,6 @@ temp/
 
 # Packaging
 connector-definition.tgz
+
+# Local credentials (must never be committed in org repos)
+credentials.md

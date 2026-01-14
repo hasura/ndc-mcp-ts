@@ -1,3 +1,4 @@
+
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { StreamableHttpConfig } from '../config.js';
@@ -10,15 +11,19 @@ export async function createHttpClient(config: StreamableHttpConfig): Promise<Cl
   // Resolve environment variables in headers
   const headers = resolveEnvVariables(config.headers);
 
-  // Create the streamable HTTP transport
-  const transport = new StreamableHTTPClientTransport(new URL(config.url));
+  console.log(`[HTTP Transport] Connecting to ${config.url}`);
+  console.log(`[HTTP Transport] Headers configured: ${Object.keys(headers).join(', ')}`);
 
-  // Set headers if provided
-  if (Object.keys(headers).length > 0) {
-    // Note: The SDK's StreamableHTTPClientTransport doesn't expose a direct way to set headers
-    // We'll need to set them via fetch options if the SDK supports it
-    // For now, we'll create the transport and rely on the URL containing auth if needed
-  }
+  // Create the streamable HTTP transport with headers
+  // The transport will use the base URL for both GET (SSE) and POST (messages) requests
+  const transport = new StreamableHTTPClientTransport(new URL(config.url), {
+    requestInit: { headers },
+  });
+
+  // Add error handler to transport
+  transport.onerror = (error) => {
+    console.error(`[HTTP Transport] Transport error:`, error);
+  };
 
   // Create and initialize the client
   const client = new Client(
@@ -31,16 +36,24 @@ export async function createHttpClient(config: StreamableHttpConfig): Promise<Cl
     }
   );
 
+  console.log(`[HTTP Transport] Attempting to connect...`);
+
   // Connect with timeout
-  await Promise.race([
-    client.connect(transport),
-    new Promise((_, reject) =>
-      setTimeout(
-        () => reject(new Error('Timeout during MCP client initialization')),
-        config.timeoutSeconds * 1000
-      )
-    ),
-  ]);
+  try {
+    await Promise.race([
+      client.connect(transport),
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new Error(`Timeout during MCP client initialization (${config.timeoutSeconds}s)`)),
+          config.timeoutSeconds * 1000
+        )
+      ),
+    ]);
+    console.log(`[HTTP Transport] Successfully connected to ${config.url}`);
+  } catch (error) {
+    console.error(`[HTTP Transport] Failed to connect to ${config.url}:`, error);
+    throw error;
+  }
 
   return client;
 }

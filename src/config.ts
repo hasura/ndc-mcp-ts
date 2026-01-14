@@ -45,12 +45,13 @@ export const StdioConfigSchema = z.object({
 export type StdioConfig = z.infer<typeof StdioConfigSchema>;
 
 /**
- * Configuration for an SSE-based MCP server (DEPRECATED - use HTTP instead)
+ * Configuration for an SSE-based MCP server
  */
 export const SseConfigSchema = z.object({
   type: z.literal('sse'),
   url: z.string().url(),
-  headers: z.record(z.string()).default({}),
+  headers: z.record(EnvVariableValueSchema).default({}),
+  timeoutSeconds: z.number().default(30),
 });
 
 export type SseConfig = z.infer<typeof SseConfigSchema>;
@@ -88,6 +89,13 @@ export type McpServerName = string;
  */
 export const ConnectorConfigSchema = z.object({
   servers: z.record(McpServerConfigSchema),
+  /**
+   * If true, all MCP tools will be exposed as read-only functions (queries).
+   * If false (default), tools are classified based on naming conventions:
+   * - Tools starting with get/list/find/search are functions (read-only)
+   * - Other tools are procedures (mutations)
+   */
+  defaultReadOnlyToolCalls: z.boolean().default(false),
 });
 
 export type ConnectorConfig = z.infer<typeof ConnectorConfigSchema>;

@@ -57,17 +57,51 @@ async function initializeMcpClients(config: ConnectorConfig): Promise<ConnectorS
       // List tools
       const tools = new Map();
       try {
+        console.log(`[${serverName}] Requesting tools list...`);
         const toolsResult = await client.listTools();
+
+        console.log(`[${serverName}] Received ${toolsResult.tools?.length || 0} tools`);
+
         for (const tool of toolsResult.tools || []) {
+          console.log(`[${serverName}] Tool: ${tool.name}`);
+          console.log(`[${serverName}] Tool schema:`, JSON.stringify(tool, null, 2));
+
+          // Sanitize tool inputSchema to fix common server-side issues
+          if (tool.inputSchema) {
+            // Fix: Convert string 'required' field to array
+            if (typeof tool.inputSchema.required === 'string') {
+              console.warn(`[${serverName}] Tool '${tool.name}' has invalid 'required' field (string instead of array), fixing...`);
+              tool.inputSchema.required = [tool.inputSchema.required];
+            }
+            // Fix: Ensure required is an array if it exists
+            if (tool.inputSchema.required && !Array.isArray(tool.inputSchema.required)) {
+              console.warn(`[${serverName}] Tool '${tool.name}' has invalid 'required' field, converting to array...`);
+              tool.inputSchema.required = [];
+            }
+          }
           tools.set(tool.name, tool);
         }
       } catch (error) {
-        const errMessage = `Failed to list tools for server ${serverName}: ${error instanceof Error ? error.message : String(error)}`;
-        if (!isMethodNotFoundError(error)) {
-          throw new Error(errMessage);
+        // Check if this is a Zod validation error
+        if (error && typeof error === 'object' && 'issues' in error) {
+          console.error(`[${serverName}] Tool schema validation error from server. The server is returning invalid tool schemas.`);
+          console.error(`[${serverName}] Validation errors:`, JSON.stringify((error as any).issues, null, 2));
+
+          // Try to extract the raw data from the error if available
+          if ((error as any).data) {
+            console.error(`[${serverName}] Raw data that failed validation:`, JSON.stringify((error as any).data, null, 2));
+          }
+
+          console.warn(`[${serverName}] Skipping tools due to invalid schemas. Please contact the server administrator to fix the tool schemas.`);
+          // Continue with empty tools instead of failing
+        } else {
+          const errMessage = `Failed to list tools for server ${serverName}: ${error instanceof Error ? error.message : String(error)}`;
+          if (!isMethodNotFoundError(error)) {
+            throw new Error(errMessage);
+          }
+          // If method not found, just log and continue with empty tools
+          console.info(`Server ${serverName} does not support tools`);
         }
-        // If method not found, just log and continue with empty tools
-        console.info(`Server ${serverName} does not support tools`);
       }
 
       // Add to state
@@ -124,7 +158,7 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
               `Invalid environment variables for server '${serverName}': ${validation.errors.join(', ')}`
             );
           }
-        } else if (serverConfig.type === 'http') {
+        } else if (serverConfig.type === 'http' || serverConfig.type === 'sse') {
           const validation = validateEnvVariables(serverConfig.headers);
           if (!validation.valid) {
             throw new Error(
@@ -174,7 +208,7 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
     const state = await initializeMcpClients(configuration);
 
     // Generate schema from the introspected state
-    return generateSchemaFromState(state);
+    return generateSchemaFromState(state, configuration);
   }
 
   /**
