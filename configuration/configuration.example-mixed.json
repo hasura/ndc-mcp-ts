@@ -1,0 +1,49 @@
+{
+  "servers": {
+    "oauth-server": {
+      "type": "http",
+      "url": {
+        "fromEnv": "OAUTH_SERVER_URL"
+      },
+      "headers": {},
+      "timeoutSeconds": 30,
+      "oauth": {
+        "tokenUrl": {
+          "fromEnv": "OAUTH_TOKEN_URL"
+        },
+        "clientId": {
+          "fromEnv": "OAUTH_CLIENT_ID"
+        },
+        "clientSecret": {
+          "fromEnv": "OAUTH_CLIENT_SECRET"
+        },
+        "grantType": {
+          "fromEnv": "OAUTH_GRANT_TYPE"
+        }
+      }
+    },
+    "static-token-server": {
+      "type": "http",
+      "url": "https://api.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer static-token-12345",
+        "X-API-KEY": "api-key-67890"
+      },
+      "timeoutSeconds": 30
+    },
+    "env-token-server": {
+      "type": "sse",
+      "url": {
+        "fromEnv": "SSE_SERVER_URL"
+      },
+      "headers": {
+        "Authorization": {
+          "fromEnv": "SSE_SERVER_TOKEN"
+        }
+      },
+      "timeoutSeconds": 30
+    }
+  },
+  "defaultReadOnlyToolCalls": true
+}
+

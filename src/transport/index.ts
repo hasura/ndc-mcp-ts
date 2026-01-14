@@ -7,14 +7,17 @@ import { createSseClient } from './sse.js';
 /**
  * Create an MCP client based on the server configuration
  */
-export async function createMcpClient(config: McpServerConfig): Promise<Client> {
+export async function createMcpClient(
+  config: McpServerConfig,
+  serverName?: string
+): Promise<Client> {
   switch (config.type) {
     case 'stdio':
       return createStdioClient(config);
     case 'http':
-      return createHttpClient(config);
+      return createHttpClient(config, serverName);
     case 'sse':
-      return createSseClient(config);
+      return createSseClient(config, serverName);
     default:
       // TypeScript exhaustiveness check
       const _exhaustive: never = config;

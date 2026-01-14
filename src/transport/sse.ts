@@ -1,21 +1,43 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
 import type { SseConfig } from '../config.js';
-import { resolveEnvVariables } from '../config.js';
+import { resolveEnvVariables, resolveEnvValue } from '../config.js';
+import { getOAuthToken } from '../oauth.js';
 
 /**
  * Create an MCP client using SSE transport
  */
-export async function createSseClient(config: SseConfig): Promise<Client> {
+export async function createSseClient(
+  config: SseConfig,
+  serverName?: string
+): Promise<Client> {
+  // Resolve the URL from environment variable if needed
+  const url = resolveEnvValue(config.url);
+
   // Resolve environment variables in headers
   const headers = resolveEnvVariables(config.headers);
 
-  console.log(`[SSE Transport] Connecting to ${config.url}`);
+  // If OAuth is configured, fetch token and add to headers
+  if (config.oauth) {
+    const cacheKey = serverName || url;
+    console.log(`[SSE Transport] OAuth configured, fetching token for ${cacheKey}`);
+
+    try {
+      const token = await getOAuthToken(cacheKey, config.oauth);
+      headers['Authorization'] = `${token.tokenType} ${token.accessToken}`;
+      console.log(`[SSE Transport] OAuth token added to headers`);
+    } catch (error) {
+      console.error(`[SSE Transport] Failed to fetch OAuth token:`, error);
+      throw new Error(`Failed to fetch OAuth token: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  console.log(`[SSE Transport] Connecting to ${url}`);
   console.log(`[SSE Transport] Headers configured: ${Object.keys(headers).join(', ')}`);
 
   // Create the SSE transport with headers
   // SSE uses GET for receiving messages (SSE stream) and POST for sending messages
-  const transport = new SSEClientTransport(new URL(config.url), {
+  const transport = new SSEClientTransport(new URL(url), {
     requestInit: { headers },
   });
 
@@ -74,9 +96,9 @@ export async function createSseClient(config: SseConfig): Promise<Client> {
         )
       ),
     ]);
-    console.log(`[SSE Transport] Successfully connected to ${config.url}`);
+    console.log(`[SSE Transport] Successfully connected to ${url}`);
   } catch (error) {
-    console.error(`[SSE Transport] Failed to connect to ${config.url}:`, error);
+    console.error(`[SSE Transport] Failed to connect to ${url}:`, error);
     throw error;
   }
 

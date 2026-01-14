@@ -45,13 +45,26 @@ export const StdioConfigSchema = z.object({
 export type StdioConfig = z.infer<typeof StdioConfigSchema>;
 
 /**
+ * OAuth configuration for token-based authentication
+ */
+export const OAuthConfigSchema = z.object({
+  tokenUrl: EnvVariableValueSchema,
+  clientId: EnvVariableValueSchema,
+  clientSecret: EnvVariableValueSchema,
+  grantType: EnvVariableValueSchema.default('client_credentials'),
+});
+
+export type OAuthConfig = z.infer<typeof OAuthConfigSchema>;
+
+/**
  * Configuration for an SSE-based MCP server
  */
 export const SseConfigSchema = z.object({
   type: z.literal('sse'),
-  url: z.string().url(),
+  url: EnvVariableValueSchema,
   headers: z.record(EnvVariableValueSchema).default({}),
   timeoutSeconds: z.number().default(30),
+  oauth: OAuthConfigSchema.optional(),
 });
 
 export type SseConfig = z.infer<typeof SseConfigSchema>;
@@ -61,9 +74,10 @@ export type SseConfig = z.infer<typeof SseConfigSchema>;
  */
 export const StreamableHttpConfigSchema = z.object({
   type: z.literal('http'),
-  url: z.string().url(),
+  url: EnvVariableValueSchema,
   headers: z.record(EnvVariableValueSchema).default({}),
   timeoutSeconds: z.number().default(30),
+  oauth: OAuthConfigSchema.optional(),
 });
 
 export type StreamableHttpConfig = z.infer<typeof StreamableHttpConfigSchema>;
@@ -105,6 +119,16 @@ export type ConnectorConfig = z.infer<typeof ConnectorConfigSchema>;
  */
 export async function loadConfigFromFile(configPath: string): Promise<ConnectorConfig> {
   try {
+    // Load .env file from the root directory if it exists
+    const envPath = resolve(process.cwd(), '.env');
+    try {
+      dotenv.config({ path: envPath });
+      console.log(`[Config] Loaded environment variables from ${envPath}`);
+    } catch (envError) {
+      // .env file is optional, so we don't throw an error if it doesn't exist
+      console.log(`[Config] No .env file found at ${envPath}, using existing environment variables`);
+    }
+
     const content = await readFile(configPath, 'utf-8');
     const json = JSON.parse(content);
     return ConnectorConfigSchema.parse(json);

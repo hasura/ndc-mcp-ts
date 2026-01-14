@@ -1,14 +1,54 @@
 {
   "servers": {
-    "sequentialthinking": {
-      "type": "stdio",
-      "command": "npx",
-      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
-      "env": {}
+    "remote": {
+      "type": "sse",
+      "url": {
+        "fromEnv": "REMOTE_SERVER_URL"
+      },
+      "headers": {},
+      "timeoutSeconds": 30,
+      "oauth": {
+        "tokenUrl": {
+          "fromEnv": "REMOTE_OAUTH_TOKEN_URL"
+        },
+        "clientId": {
+          "fromEnv": "REMOTE_OAUTH_CLIENT_ID"
+        },
+        "clientSecret": {
+          "fromEnv": "REMOTE_OAUTH_CLIENT_SECRET"
+        },
+        "grantType": {
+          "fromEnv": "REMOTE_OAUTH_GRANT_TYPE"
+        }
+      }
     },
-    "fetch": {
+    "remote2": {
       "type": "http",
-      "url": "https://remote.mcpservers.org/fetch/mcp"
+      "url": {
+        "fromEnv": "REMOTE2_SERVER_URL"
+      },
+      "headers": {
+        "X-API-KEY": {
+          "fromEnv": "REMOTE2_API_KEY"
+        }
+      },
+      "timeoutSeconds": 30,
+      "oauth": {
+        "tokenUrl": {
+          "fromEnv": "REMOTE2_OAUTH_TOKEN_URL"
+        },
+        "clientId": {
+          "fromEnv": "REMOTE2_OAUTH_CLIENT_ID"
+        },
+        "clientSecret": {
+          "fromEnv": "REMOTE2_OAUTH_CLIENT_SECRET"
+        },
+        "grantType": {
+          "fromEnv": "REMOTE2_OAUTH_GRANT_TYPE"
+        }
+      }
     }
-  }
+  },
+  "defaultReadOnlyToolCalls": true
 }
+

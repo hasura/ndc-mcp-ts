@@ -36,7 +36,7 @@ async function initializeMcpClients(config: ConnectorConfig): Promise<ConnectorS
   for (const [serverName, serverConfig] of Object.entries(config.servers)) {
     try {
       // Create the MCP client
-      const client = await createMcpClient(serverConfig);
+      const client = await createMcpClient(serverConfig, serverName);
 
       // List resources
       const resources = new Map();

@@ -1,0 +1,35 @@
+{
+  "servers": {
+    "simple-http-server": {
+      "type": "http",
+      "url": "https://example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer your-static-token-here",
+        "X-API-KEY": "your-api-key-here"
+      },
+      "timeoutSeconds": 30
+    },
+    "simple-sse-server": {
+      "type": "sse",
+      "url": "https://example.com/sse",
+      "headers": {
+        "Authorization": "Bearer another-static-token"
+      },
+      "timeoutSeconds": 30
+    },
+    "server-with-env-vars": {
+      "type": "http",
+      "url": {
+        "fromEnv": "MY_SERVER_URL"
+      },
+      "headers": {
+        "Authorization": {
+          "fromEnv": "MY_SERVER_TOKEN"
+        }
+      },
+      "timeoutSeconds": 30
+    }
+  },
+  "defaultReadOnlyToolCalls": true
+}
+
