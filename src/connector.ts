@@ -357,15 +357,41 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
         // Filter text content
         const textContents = (result.content as any[]).filter((c: any) => c.type === 'text');
 
-        // Get structured content if available
-        const structuredContent = result.structuredContent
-          ? JSON.stringify(result.structuredContent)
-          : null;
+        // Extract structured content from the content array
+        // The MCP server may return structured data in the text field as a Python dict or JSON string
+        let structuredContent: string | null = null;
+
+        for (const contentItem of result.content as any[]) {
+          if (contentItem.type === 'text' && contentItem.text) {
+            const text = contentItem.text;
+
+            // Check if this looks like structured data (starts with { or [)
+            if (text.startsWith('{') || text.startsWith('[')) {
+              console.log('[QUERY] Found structured data, length:', text.length);
+
+              // Try to parse as JSON first
+              try {
+                JSON.parse(text);
+                structuredContent = text;
+                console.log('[QUERY] Valid JSON found');
+                break;
+              } catch {
+                // Not valid JSON, might be Python dict - store as-is
+                // The client can handle the Python dict string format
+                console.log('[QUERY] Not valid JSON, storing as-is (might be Python dict)');
+                structuredContent = text;
+                break;
+              }
+            }
+          }
+        }
 
         const row = {
           content: textContents,
           structured_content: structuredContent,
         };
+
+        console.log('[QUERY] Final structured_content:', structuredContent ? `present (${structuredContent.length} chars)` : 'null');
 
         return [
           {
