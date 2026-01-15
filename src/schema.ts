@@ -89,6 +89,11 @@ function toolArgumentsSchema(inputSchema: any): Record<string, ArgumentInfo> {
   const args: Record<string, ArgumentInfo> = {};
 
   if (!inputSchema || !inputSchema.properties) {
+    // Add _meta argument even if there are no other arguments
+    args._meta = {
+      description: 'Optional metadata to pass to the MCP server',
+      type: { type: 'nullable', underlying_type: { type: 'named', name: 'JSON' } },
+    };
     return args;
   }
 
@@ -108,6 +113,12 @@ function toolArgumentsSchema(inputSchema: any): Record<string, ArgumentInfo> {
       type: argumentType,
     };
   }
+
+  // Add _meta argument to all tools
+  args._meta = {
+    description: 'Optional metadata to pass to the MCP server',
+    type: { type: 'nullable', underlying_type: { type: 'named', name: 'JSON' } },
+  };
 
   return args;
 }

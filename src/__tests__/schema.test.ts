@@ -84,6 +84,14 @@ describe('Schema Generation', () => {
     expect(schema.functions).toHaveLength(1);
     expect(schema.functions[0].name).toBe('test-server__get_data');
     expect(schema.functions[0].result_type).toEqual({ type: 'named', name: 'ToolOutput' });
+
+    // Verify _meta argument is included
+    expect(schema.functions[0].arguments._meta).toBeDefined();
+    expect(schema.functions[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server');
+    expect(schema.functions[0].arguments._meta.type).toEqual({
+      type: 'nullable',
+      underlying_type: { type: 'named', name: 'JSON' }
+    });
   });
 
   it('should map mutable tools to procedures', () => {
@@ -117,6 +125,14 @@ describe('Schema Generation', () => {
     expect(schema.procedures).toHaveLength(1);
     expect(schema.procedures[0].name).toBe('test-server__create_item');
     expect(schema.procedures[0].result_type).toEqual({ type: 'named', name: 'ToolOutput' });
+
+    // Verify _meta argument is included
+    expect(schema.procedures[0].arguments._meta).toBeDefined();
+    expect(schema.procedures[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server');
+    expect(schema.procedures[0].arguments._meta.type).toEqual({
+      type: 'nullable',
+      underlying_type: { type: 'named', name: 'JSON' }
+    });
   });
 
   it('should map all tools to functions when defaultReadOnlyToolCalls is true', () => {
@@ -197,5 +213,42 @@ describe('Schema Generation', () => {
     expect(schema.scalar_types.Float).toBeDefined();
     expect(schema.scalar_types.Boolean).toBeDefined();
     expect(schema.scalar_types.JSON).toBeDefined();
+  });
+
+  it('should add _meta argument to tools with empty input schema', () => {
+    const tool: Tool = {
+      name: 'get_status',
+      description: 'Get status',
+      inputSchema: {
+        type: 'object',
+        properties: {},
+      },
+    };
+
+    const state: ConnectorState = {
+      clients: new Map([
+        [
+          'test-server',
+          {
+            client: {} as any,
+            resources: new Map(),
+            tools: new Map([['get_status', tool]]),
+          },
+        ],
+      ]),
+    };
+
+    const schema = generateSchemaFromState(state, defaultConfig);
+
+    expect(schema.functions).toHaveLength(1);
+    expect(schema.functions[0].name).toBe('test-server__get_status');
+
+    // Verify _meta argument is included even with no other arguments
+    expect(schema.functions[0].arguments._meta).toBeDefined();
+    expect(schema.functions[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server');
+    expect(schema.functions[0].arguments._meta.type).toEqual({
+      type: 'nullable',
+      underlying_type: { type: 'named', name: 'JSON' }
+    });
   });
 });

@@ -238,75 +238,155 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
   ): Promise<QueryResponse> {
     const collectionName = request.collection;
 
+    console.log('=== [QUERY] Starting query request ===');
+    console.log('[QUERY] Collection:', collectionName);
+    console.log('[QUERY] Arguments:', JSON.stringify(request.arguments, null, 2));
+    console.log('[QUERY] Query fields:', JSON.stringify(request.query?.fields, null, 2));
+
     // Parse the collection or function name
     const parsed = parseQualifiedName(collectionName);
     if (!parsed) {
+      console.error('[QUERY] ERROR: Invalid collection/function name:', collectionName);
       throw new Error(`Invalid collection or function name: ${collectionName}`);
     }
 
     const { serverName, itemName } = parsed;
+    console.log('[QUERY] Parsed - Server:', serverName, 'Item:', itemName);
 
     // Find the client for this server
     const mcpClient = getClient(state, serverName);
     if (!mcpClient) {
+      console.error('[QUERY] ERROR: Server not found:', serverName);
+      console.error('[QUERY] Available servers:', Array.from(state.clients.keys()));
       throw new Error(`Server not found: ${serverName}`);
     }
+
+    console.log('[QUERY] MCP client found for server:', serverName);
 
     // Check if this is a resource (collection) or a tool (function)
     const resource = mcpClient.resources.get(itemName);
     if (resource) {
-      // This is a resource - read it
-      const result = await mcpClient.client.readResource({ uri: resource.uri });
+      console.log('[QUERY] Item type: RESOURCE');
+      console.log('[QUERY] Resource URI:', resource.uri);
 
-      // Convert content to a row
-      const row = {
-        content: result.contents,
-      };
+      try {
+        // This is a resource - read it
+        const result = await mcpClient.client.readResource({ uri: resource.uri });
+        console.log('[QUERY] Resource read successfully');
 
-      return [
-        {
-          rows: [{__value : row}],
-        },
-      ];
+        // Convert content to a row
+        const row = {
+          content: result.contents,
+        };
+
+        return [
+          {
+            rows: [{__value : row}],
+          },
+        ];
+      } catch (error) {
+        console.error('[QUERY] ERROR reading resource:', error);
+        if (error instanceof Error) {
+          console.error('[QUERY] Error message:', error.message);
+          console.error('[QUERY] Error stack:', error.stack);
+        }
+        throw error;
+      }
     }
 
     // Check if this is a tool
     const tool = mcpClient.tools.get(itemName);
     if (tool) {
-      // Extract arguments
+      console.log('[QUERY] Item type: TOOL');
+      console.log('[QUERY] Tool name:', tool.name);
+      console.log('[QUERY] Tool description:', tool.description);
+      console.log('[QUERY] Tool input schema:', JSON.stringify(tool.inputSchema, null, 2));
+
+      // Extract arguments and _meta
       const args: Record<string, unknown> = {};
+      let meta: Record<string, unknown> | undefined;
+
       for (const [argName, argValue] of Object.entries(request.arguments)) {
         if (argValue.type === 'literal') {
-          args[argName] = argValue.value;
+          if (argName === '_meta') {
+            // Extract _meta separately
+            let metaValue = argValue.value;
+
+            // If _meta is a string, try to parse it as JSON
+            if (typeof metaValue === 'string') {
+              console.log('[QUERY] _meta is a string, attempting to parse as JSON...');
+              try {
+                // Handle case where the string might be a partial JSON (missing braces)
+                let jsonString = metaValue.trim();
+                if (!jsonString.startsWith('{')) {
+                  jsonString = '{' + jsonString + '}';
+                }
+                metaValue = JSON.parse(jsonString);
+                console.log('[QUERY] Successfully parsed _meta from string');
+              } catch (error) {
+                console.warn('[QUERY] Failed to parse _meta as JSON, using as-is:', error);
+                console.warn('[QUERY] Original _meta value:', metaValue);
+              }
+            }
+
+            meta = metaValue as Record<string, unknown>;
+            console.log('[QUERY] Extracted _meta:', JSON.stringify(meta, null, 2));
+          } else {
+            args[argName] = argValue.value;
+            console.log(`[QUERY] Extracted argument "${argName}":`, JSON.stringify(argValue.value));
+          }
         }
       }
 
-      // Execute the tool
-      const result = await mcpClient.client.callTool({
-        name: tool.name,
-        arguments: args,
-      });
+      console.log('[QUERY] Final tool arguments:', JSON.stringify(args, null, 2));
+      console.log('[QUERY] Final _meta:', meta ? JSON.stringify(meta, null, 2) : 'undefined');
+      console.log('[QUERY] Calling MCP tool...');
 
-      // Filter text content
-      const textContents = (result.content as any[]).filter((c: any) => c.type === 'text');
+      try {
+        // Execute the tool with _meta if provided
+        const result = await mcpClient.client.callTool({
+          name: tool.name,
+          arguments: args,
+          _meta: meta,
+        });
 
-      // Get structured content if available
-      const structuredContent = result.structuredContent
-        ? JSON.stringify(result.structuredContent)
-        : null;
+        console.log('[QUERY] Tool call successful');
+        console.log('[QUERY] Result isError:', result.isError);
+        console.log('[QUERY] Result content length:', Array.isArray(result.content) ? result.content.length : 0);
 
-      const row = {
-        content: textContents,
-        structured_content: structuredContent,
-      };
+        // Filter text content
+        const textContents = (result.content as any[]).filter((c: any) => c.type === 'text');
 
-      return [
-        {
-          rows: [{__value : row}],
-        },
-      ];
+        // Get structured content if available
+        const structuredContent = result.structuredContent
+          ? JSON.stringify(result.structuredContent)
+          : null;
+
+        const row = {
+          content: textContents,
+          structured_content: structuredContent,
+        };
+
+        return [
+          {
+            rows: [{__value : row}],
+          },
+        ];
+      } catch (error) {
+        console.error('[QUERY] ERROR calling tool:', error);
+        if (error instanceof Error) {
+          console.error('[QUERY] Error message:', error.message);
+          console.error('[QUERY] Error stack:', error.stack);
+        }
+        // Log the full error object for debugging
+        console.error('[QUERY] Full error object:', JSON.stringify(error, null, 2));
+        throw error;
+      }
     }
 
+    console.error('[QUERY] ERROR: Resource or tool not found:', itemName);
+    console.error('[QUERY] Available resources:', Array.from(mcpClient.resources.keys()));
+    console.error('[QUERY] Available tools:', Array.from(mcpClient.tools.keys()));
     throw new Error(`Resource or tool not found: ${itemName}`);
   }
 
@@ -329,53 +409,123 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
     state: ConnectorState,
     request: MutationRequest
   ): Promise<MutationResponse> {
+    console.log('=== [MUTATION] Starting mutation request ===');
+    console.log('[MUTATION] Number of operations:', request.operations.length);
+
     const operationResults = [];
 
-    for (const operation of request.operations) {
+    for (let i = 0; i < request.operations.length; i++) {
+      const operation = request.operations[i];
+      console.log(`[MUTATION] Processing operation ${i + 1}/${request.operations.length}`);
+      console.log('[MUTATION] Operation type:', operation.type);
+
       if (operation.type === 'procedure') {
         const procedureName = operation.name;
+        console.log('[MUTATION] Procedure name:', procedureName);
+        console.log('[MUTATION] Arguments:', JSON.stringify(operation.arguments, null, 2));
 
         // Parse the procedure name
         const parsed = parseQualifiedName(procedureName);
         if (!parsed) {
+          console.error('[MUTATION] ERROR: Invalid procedure name:', procedureName);
           throw new Error(`Invalid procedure name: ${procedureName}`);
         }
 
         const { serverName, itemName: toolName } = parsed;
+        console.log('[MUTATION] Parsed - Server:', serverName, 'Tool:', toolName);
 
         // Find the client for this server
         const mcpClient = getClient(state, serverName);
         if (!mcpClient) {
+          console.error('[MUTATION] ERROR: Server not found:', serverName);
+          console.error('[MUTATION] Available servers:', Array.from(state.clients.keys()));
           throw new Error(`Server not found: ${serverName}`);
         }
+
+        console.log('[MUTATION] MCP client found for server:', serverName);
 
         // Check if the tool exists
         const tool = mcpClient.tools.get(toolName);
         if (!tool) {
+          console.error('[MUTATION] ERROR: Tool not found:', toolName);
+          console.error('[MUTATION] Available tools:', Array.from(mcpClient.tools.keys()));
           throw new Error(`Tool not found: ${toolName}`);
         }
 
-        // Extract arguments
+        console.log('[MUTATION] Tool found:', tool.name);
+        console.log('[MUTATION] Tool description:', tool.description);
+
+        // Extract arguments and _meta
         const args: Record<string, unknown> = {};
+        let meta: Record<string, unknown> | undefined;
+
         for (const [argName, argValue] of Object.entries(operation.arguments)) {
-          args[argName] = argValue;
+          if (argName === '_meta') {
+            // Extract _meta separately
+            let metaValue = argValue;
+
+            // If _meta is a string, try to parse it as JSON
+            if (typeof metaValue === 'string') {
+              console.log('[MUTATION] _meta is a string, attempting to parse as JSON...');
+              try {
+                // Handle case where the string might be a partial JSON (missing braces)
+                let jsonString = metaValue.trim();
+                if (!jsonString.startsWith('{')) {
+                  jsonString = '{' + jsonString + '}';
+                }
+                metaValue = JSON.parse(jsonString);
+                console.log('[MUTATION] Successfully parsed _meta from string');
+              } catch (error) {
+                console.warn('[MUTATION] Failed to parse _meta as JSON, using as-is:', error);
+                console.warn('[MUTATION] Original _meta value:', metaValue);
+              }
+            }
+
+            meta = metaValue as Record<string, unknown>;
+            console.log('[MUTATION] Extracted _meta:', JSON.stringify(meta, null, 2));
+          } else {
+            args[argName] = argValue;
+            console.log(`[MUTATION] Extracted argument "${argName}":`, JSON.stringify(argValue));
+          }
         }
 
-        // Execute the tool
-        const result = await mcpClient.client.callTool({
-          name: tool.name,
-          arguments: args,
-        });
+        console.log('[MUTATION] Final tool arguments:', JSON.stringify(args, null, 2));
+        console.log('[MUTATION] Final _meta:', meta ? JSON.stringify(meta, null, 2) : 'undefined');
+        console.log('[MUTATION] Calling MCP tool...');
 
-        // Convert result
-        const content = (result.content as any[]).map((c: any) => c);
+        try {
+          // Execute the tool with _meta if provided
+          const result = await mcpClient.client.callTool({
+            name: tool.name,
+            arguments: args,
+            _meta: meta,
+          });
 
-        operationResults.push({
-          type: 'procedure' as const,
-          result: {
-            content,
-          },
-        });
+          console.log('[MUTATION] Tool call successful');
+          console.log('[MUTATION] Result isError:', result.isError);
+          console.log('[MUTATION] Result content length:', Array.isArray(result.content) ? result.content.length : 0);
+
+          // Convert result
+          const content = (result.content as any[]).map((c: any) => c);
+
+          operationResults.push({
+            type: 'procedure' as const,
+            result: {
+              content,
+            },
+          });
+
+          console.log(`[MUTATION] Operation ${i + 1} completed successfully`);
+        } catch (error) {
+          console.error(`[MUTATION] ERROR in operation ${i + 1}:`, error);
+          if (error instanceof Error) {
+            console.error('[MUTATION] Error message:', error.message);
+            console.error('[MUTATION] Error stack:', error.stack);
+          }
+          // Log the full error object for debugging
+          console.error('[MUTATION] Full error object:', JSON.stringify(error, null, 2));
+          throw error;
+        }
       }
     }
 
