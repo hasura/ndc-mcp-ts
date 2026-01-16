@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import type { Resource, Tool } from '@modelcontextprotocol/sdk/types.js';
-import type { McpServerName } from './config.js';
+import type { McpServerName, McpServerConfig } from './config.js';
 
 /**
  * Represents a connected MCP client with its resources and tools
@@ -20,6 +20,21 @@ export interface McpClient {
    * Tools provided by this server (keyed by tool name)
    */
   tools: Map<string, Tool>;
+
+  /**
+   * Server configuration (needed for reconnection)
+   */
+  config: McpServerConfig;
+
+  /**
+   * Server name (needed for reconnection)
+   */
+  serverName: string;
+
+  /**
+   * Token refresh timer ID (if OAuth is configured)
+   */
+  refreshTimerId?: NodeJS.Timeout;
 }
 
 /**
@@ -83,6 +98,10 @@ export async function closeAllClients(state: ConnectorState): Promise<void> {
   const closePromises: Promise<void>[] = [];
 
   for (const mcpClient of state.clients.values()) {
+    // Clear refresh timer if it exists
+    if (mcpClient.refreshTimerId) {
+      clearInterval(mcpClient.refreshTimerId);
+    }
     closePromises.push(mcpClient.client.close());
   }
 

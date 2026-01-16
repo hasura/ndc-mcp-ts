@@ -119,3 +119,80 @@ export function clearAllCachedTokens(): void {
   console.log(`[OAuth] Cleared all cached tokens`);
 }
 
+/**
+ * Get the cached token for a specific key (without fetching a new one)
+ */
+export function getCachedToken(cacheKey: string): OAuthToken | undefined {
+  return tokenCache.get(cacheKey);
+}
+
+/**
+ * Schedule automatic token refresh
+ * @param cacheKey Unique identifier for caching
+ * @param config OAuth configuration
+ * @param onRefresh Callback to execute when token is refreshed
+ * @returns Timer ID that can be used to cancel the refresh
+ */
+export function scheduleTokenRefresh(
+  cacheKey: string,
+  config: OAuthConfig,
+  onRefresh: (token: OAuthToken) => Promise<void>
+): NodeJS.Timeout {
+  let checkCount = 0;
+
+  const checkAndRefresh = async () => {
+    checkCount++;
+    const timestamp = new Date().toISOString();
+
+    try {
+      const cached = tokenCache.get(cacheKey);
+
+      if (!cached) {
+        console.log(`[OAuth][${timestamp}] Check #${checkCount}: No cached token found for ${cacheKey}, fetching new token`);
+        const token = await fetchOAuthToken(config);
+        tokenCache.set(cacheKey, token);
+        await onRefresh(token);
+        return;
+      }
+
+      // Calculate time until expiration
+      const timeUntilExpiry = cached.expiresAt - Date.now();
+      const refreshThreshold = 5 * 60 * 1000; // 5 minutes before expiration
+      const minutesRemaining = Math.floor(timeUntilExpiry / 60000);
+      const secondsRemaining = Math.floor((timeUntilExpiry % 60000) / 1000);
+
+      if (timeUntilExpiry <= refreshThreshold) {
+        console.log(`[OAuth][${timestamp}] ========================================`);
+        console.log(`[OAuth][${timestamp}] Check #${checkCount}: Token for ${cacheKey} expiring soon (${Math.floor(timeUntilExpiry / 1000)}s remaining), refreshing...`);
+        console.log(`[OAuth][${timestamp}] Old token expires at: ${new Date(cached.expiresAt).toISOString()}`);
+
+        const token = await fetchOAuthToken(config);
+        tokenCache.set(cacheKey, token);
+
+        console.log(`[OAuth][${timestamp}] New token expires at: ${new Date(token.expiresAt).toISOString()}`);
+        console.log(`[OAuth][${timestamp}] Token cached, triggering client reconnection...`);
+
+        await onRefresh(token);
+
+        console.log(`[OAuth][${timestamp}] ✅ Token refreshed successfully for ${cacheKey}`);
+        console.log(`[OAuth][${timestamp}] ========================================`);
+      } else {
+        console.log(`[OAuth][${timestamp}] Check #${checkCount}: Token for ${cacheKey} still valid (${minutesRemaining}m ${secondsRemaining}s / ${Math.floor(timeUntilExpiry / 1000)}s remaining)`);
+      }
+    } catch (error) {
+      console.error(`[OAuth][${timestamp}] Check #${checkCount}: Failed to refresh token for ${cacheKey}:`, error);
+      // Don't throw - let the timer continue and try again next interval
+    }
+  };
+
+  // Check immediately
+  checkAndRefresh();
+
+  // Then check every 2 minutes
+  const timerId = setInterval(checkAndRefresh, 2 * 60 * 1000);
+
+  console.log(`[OAuth] Scheduled token refresh for ${cacheKey} (checking every 2 minutes)`);
+
+  return timerId;
+}
+

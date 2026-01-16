@@ -137,13 +137,25 @@ Then edit `.env` with your actual credentials.
 
 Both types support OAuth and static authentication.
 
-## OAuth Token Caching
+## OAuth Token Management
 
 When OAuth is configured:
-- Tokens are automatically fetched on server startup
-- Tokens are cached per server
-- Tokens are automatically refreshed 60 seconds before expiration
-- Token expiration is tracked and logged
+- **Automatic Token Refresh**: Tokens are automatically refreshed 5 minutes before expiration
+- **Background Monitoring**: Token expiration is checked every 2 minutes
+- **Automatic Reconnection**: When a token is refreshed, the MCP client automatically reconnects with the new token
+- **Token Caching**: Tokens are cached per server to avoid unnecessary requests
+- **Logging**: All token refresh events are logged for monitoring
+
+**How it works:**
+1. Initial token is fetched when the server starts
+2. A background scheduler monitors token expiration
+3. When a token is about to expire (5 minutes before), it:
+   - Fetches a new token from the OAuth server
+   - Reconnects the MCP client with the fresh token
+   - Re-fetches resources and tools from the server
+4. The process repeats automatically, keeping connections alive indefinitely
+
+**No manual intervention required** - the connector handles token refresh automatically!
 
 ## Examples
 

@@ -15,6 +15,7 @@ import { createEmptyState, addClient, getClient } from './state.js';
 import { createMcpClient } from './transport/index.js';
 import { generateSchemaFromState } from './schema.js';
 import { McpError, ErrorCode } from '@modelcontextprotocol/sdk/types.js';
+import { setupTokenRefresh, getTokenExpirationInfo } from './refresh.js';
 
 /**
  * Check if an error is a method not found error
@@ -109,9 +110,20 @@ async function initializeMcpClients(config: ConnectorConfig): Promise<ConnectorS
         client,
         resources,
         tools,
+        config: serverConfig,
+        serverName,
       };
 
       addClient(state, serverName, mcpClient);
+
+      // Setup automatic token refresh for OAuth-enabled servers
+      setupTokenRefresh(mcpClient);
+
+      // Log token expiration info if available
+      const expirationInfo = getTokenExpirationInfo(serverName);
+      if (expirationInfo) {
+        console.log(`[${serverName}] ${expirationInfo}`);
+      }
     } catch (error) {
       throw new Error(
         `Failed to initialize MCP server '${serverName}': ${error instanceof Error ? error.message : String(error)}`
@@ -262,6 +274,12 @@ export class McpConnector implements Connector<ConnectorConfig, ConnectorState> 
     }
 
     console.log('[QUERY] MCP client found for server:', serverName);
+
+    // Log token expiration info for debugging
+    const tokenInfo = getTokenExpirationInfo(serverName);
+    if (tokenInfo) {
+      console.log(`[QUERY] ${tokenInfo}`);
+    }
 
     // Check if this is a resource (collection) or a tool (function)
     const resource = mcpClient.resources.get(itemName);

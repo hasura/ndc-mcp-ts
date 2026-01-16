@@ -25,8 +25,13 @@ export async function createHttpClient(
 
     try {
       const token = await getOAuthToken(cacheKey, config.oauth);
+      const maskedToken = token.accessToken.substring(0, 10) + '...' + token.accessToken.substring(token.accessToken.length - 10);
       headers['Authorization'] = `${token.tokenType} ${token.accessToken}`;
       console.log(`[HTTP Transport] OAuth token added to headers`);
+      console.log(`[HTTP Transport] Token (masked): ${maskedToken}`);
+      console.log(`[HTTP Transport] Token expires at: ${new Date(token.expiresAt).toISOString()}`);
+      const timeUntilExpiry = token.expiresAt - Date.now();
+      console.log(`[HTTP Transport] Token valid for: ${Math.floor(timeUntilExpiry / 60000)}m ${Math.floor((timeUntilExpiry % 60000) / 1000)}s`);
     } catch (error) {
       console.error(`[HTTP Transport] Failed to fetch OAuth token:`, error);
       throw new Error(`Failed to fetch OAuth token: ${error instanceof Error ? error.message : String(error)}`);
