@@ -87,10 +87,10 @@ describe('Schema Generation', () => {
 
     // Verify _meta argument is included
     expect(schema.functions[0].arguments._meta).toBeDefined();
-    expect(schema.functions[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server');
+    expect(schema.functions[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server (as a JSON string)');
     expect(schema.functions[0].arguments._meta.type).toEqual({
       type: 'nullable',
-      underlying_type: { type: 'named', name: 'JSON' }
+      underlying_type: { type: 'named', name: 'String' }
     });
   });
 
@@ -128,10 +128,10 @@ describe('Schema Generation', () => {
 
     // Verify _meta argument is included
     expect(schema.procedures[0].arguments._meta).toBeDefined();
-    expect(schema.procedures[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server');
+    expect(schema.procedures[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server (as a JSON string)');
     expect(schema.procedures[0].arguments._meta.type).toEqual({
       type: 'nullable',
-      underlying_type: { type: 'named', name: 'JSON' }
+      underlying_type: { type: 'named', name: 'String' }
     });
   });
 
@@ -245,10 +245,10 @@ describe('Schema Generation', () => {
 
     // Verify _meta argument is included even with no other arguments
     expect(schema.functions[0].arguments._meta).toBeDefined();
-    expect(schema.functions[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server');
+    expect(schema.functions[0].arguments._meta.description).toBe('Optional metadata to pass to the MCP server (as a JSON string)');
     expect(schema.functions[0].arguments._meta.type).toEqual({
       type: 'nullable',
-      underlying_type: { type: 'named', name: 'JSON' }
+      underlying_type: { type: 'named', name: 'String' }
     });
   });
 });

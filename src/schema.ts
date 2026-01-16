@@ -91,8 +91,8 @@ function toolArgumentsSchema(inputSchema: any): Record<string, ArgumentInfo> {
   if (!inputSchema || !inputSchema.properties) {
     // Add _meta argument even if there are no other arguments
     args._meta = {
-      description: 'Optional metadata to pass to the MCP server',
-      type: { type: 'nullable', underlying_type: { type: 'named', name: 'JSON' } },
+      description: 'Optional metadata to pass to the MCP server (as a JSON string)',
+      type: { type: 'nullable', underlying_type: { type: 'named', name: 'String' } },
     };
     return args;
   }
@@ -116,8 +116,8 @@ function toolArgumentsSchema(inputSchema: any): Record<string, ArgumentInfo> {
 
   // Add _meta argument to all tools
   args._meta = {
-    description: 'Optional metadata to pass to the MCP server',
-    type: { type: 'nullable', underlying_type: { type: 'named', name: 'JSON' } },
+    description: 'Optional metadata to pass to the MCP server (as a JSON string)',
+    type: { type: 'nullable', underlying_type: { type: 'named', name: 'String' } },
   };
 
   return args;
