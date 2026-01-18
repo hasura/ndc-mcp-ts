@@ -11,7 +11,8 @@
     "format": "prettier --write 'src/**/*.ts'",
     "test": "jest",
     "test:watch": "jest --watch",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:getAdoptions": "tsx test-getAdoptions.ts"
   },
   "bin": {
     "mcp-connector": "./dist/index.js"

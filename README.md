@@ -112,6 +112,63 @@ Environment variables can be specified in two ways:
 
 You can also load environment variables from a `.env` file using the `envFile` option.
 
+## Using the `_meta` Parameter
+
+All queries and mutations support an optional `_meta` argument that allows you to pass metadata to the MCP server. This follows the [MCP specification for metadata](https://modelcontextprotocol.io/specification/2025-06-18/basic#_meta).
+
+The `_meta` parameter is automatically added to all functions and procedures as a **String type** and can be used to pass additional context to the MCP server, such as:
+- Progress tokens for tracking long-running operations
+- Custom metadata specific to your MCP server implementation
+
+### Example Usage
+
+When calling a tool through the NDC connector, you can include the `_meta` parameter as a **JSON string**:
+
+```json
+{
+  "collection": "myserver__get_data",
+  "query": {
+    "fields": {
+      "content": { "type": "column", "column": "content" }
+    }
+  },
+  "arguments": {
+    "id": { "type": "literal", "value": "123" },
+    "_meta": {
+      "type": "literal",
+      "value": "{\"progressToken\": \"my-progress-token\", \"customField\": \"custom-value\"}"
+    }
+  }
+}
+```
+
+The connector will automatically parse the JSON string and pass the resulting object to the MCP server's tool call, allowing the server to access this metadata during execution.
+
+**Note:** The `_meta` parameter accepts a JSON string which is automatically parsed before being sent to the MCP server. If the string is not valid JSON, the connector will attempt to fix common issues (like missing braces) before parsing.
+
+### Verifying `_meta` in Schema
+
+After rebuilding and restarting the server, you can verify that `_meta` is present in the schema:
+
+**Using PowerShell:**
+```powershell
+.\check-meta-in-schema.ps1
+```
+
+**Using curl:**
+```bash
+curl http://localhost:8080/schema | jq '.functions[0].arguments._meta'
+```
+
+**Quick restart script:**
+```powershell
+# PowerShell
+.\restart-server.ps1
+
+# Bash
+./restart-server.sh
+```
+
 ## Development
 
 ```bash
