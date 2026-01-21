@@ -227,7 +227,7 @@ function createObjectTypes(): Record<string, ObjectType> {
         },
         structured_content: {
           type: { type: 'nullable', underlying_type: { type: 'named', name: 'String' } },
-          description: 'Structured content as JSON string',
+          description: 'Structured content as a string',
         },
       },
     },

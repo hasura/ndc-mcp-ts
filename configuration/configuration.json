@@ -1,6 +1,6 @@
 {
   "servers": {
-    "booking_mcp": {
+    "aime_mcp": {
       "type": "http",
       "url": {
         "fromEnv": "BOOKING_MCP_SERVER_URL"
