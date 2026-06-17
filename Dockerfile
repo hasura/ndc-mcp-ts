@@ -1,6 +1,6 @@
 # Multi-stage build for TypeScript-based MCP connector for Hasura DDN Engine
 
-FROM node:20-alpine AS builder
+FROM us-docker.pkg.dev/hasura-container-images/external-images/docker.io/library/node:20-alpine-stable AS builder
 
 # Install build dependencies
 RUN apk add --no-cache bash
@@ -21,7 +21,7 @@ COPY src/ ./src/
 RUN npm run build
 
 # Production stage
-FROM node:20-alpine
+FROM us-docker.pkg.dev/hasura-container-images/external-images/docker.io/library/node:20-alpine-stable
 
 # Install runtime dependencies
 RUN apk add --no-cache bash ca-certificates
